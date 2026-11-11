@@ -56,7 +56,9 @@ in {
       xsel # Clipboard manager
       tree # Tree-like file display
       htop # Task Manager
-      btop # Better Task Manager
+      # Better Task Manager; ROCm SMI enables the AMD GPU panel
+      (if config.remote then btop else btop.override { rocmSupport = true; })
+      nvtopPackages.amd # GPU task manager
       zip # ZIP creation
       unzip # ZIP decompression
       ripgrep # Supercharged grep
