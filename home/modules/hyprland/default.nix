@@ -18,6 +18,17 @@ let
     address=$($jq -r --arg choice "$choice" "map(select($label == \$choice))[0].address // empty" <<<"$clients")
     [ -n "$address" ] && hyprctl dispatch focuswindow "address:$address"
   '';
+  # At 0 the OLED panel is only dim, so stepping below it turns the screen off.
+  brightness = pkgs.writeShellScript "brightness.sh" ''
+    if [ "$1" = up ]; then
+      hyprctl dispatch dpms on eDP-1
+      brightnessctl set 10%+
+    elif [ "$(brightnessctl get)" -eq 0 ]; then
+      hyprctl dispatch dpms off eDP-1
+    else
+      brightnessctl set 10%-
+    fi
+  '';
   # Catppuccin, same flavours as the rest of the config
   palette = if config.darkmode then {
     base = "48, 52, 70";
@@ -69,6 +80,8 @@ lib.mkIf (!config.remote) {
       }
     '' + ''
       bind = $mainMod SHIFT, Tab, exec, ${window_picker}
+      bindl = , XF86MonBrightnessUp, exec, ${brightness} up
+      bindl = , XF86MonBrightnessDown, exec, ${brightness} down
 
       exec-once = awww-daemon
       # Nearest keeps the pixel art sharp
