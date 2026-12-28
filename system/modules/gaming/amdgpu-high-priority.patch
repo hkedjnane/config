@@ -1,0 +1,13 @@
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_ctx.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_ctx.c
+@@ -110,7 +110,9 @@
+ 	if (drm_is_current_master(filp))
+ 		return 0;
+ 
+-	return -EACCES;
++	/* Patched: allow elevated priorities without CAP_SYS_NICE, which
++	 * Steam's bubblewrap sandbox drops (needed by SteamVR async reprojection). */
++	return 0;
+ }
+ 
+ static enum amdgpu_gfx_pipe_priority amdgpu_ctx_prio_to_gfx_pipe_prio(int32_t prio)
