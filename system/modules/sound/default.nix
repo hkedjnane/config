@@ -1,4 +1,25 @@
 { config, pkgs, lib, ... }:
+let
+  # The kernel's audio-mute trigger only follows the internal sound card, so
+  # drive the mute LED from the default sink (earbuds, HDMI...) instead.
+  muteLed = "/sys/class/leds/platform::mute/brightness";
+  syncMuteLed = pkgs.writeShellScript "sync-mute-led" ''
+    pactl=${pkgs.pulseaudio}/bin/pactl
+    sync() {
+      case "$($pactl get-sink-mute @DEFAULT_SINK@)" in
+        *yes) echo 1 > ${muteLed} ;;
+        *) echo 0 > ${muteLed} ;;
+      esac
+    }
+    sync
+    # Sink events cover mute toggles, server events a change of default sink.
+    $pactl subscribe | while read -r event; do
+      case "$event" in
+        *"on sink #"* | *"on server"*) sync ;;
+      esac
+    done
+  '';
+in
 lib.mkIf (!config.remote) {
 
   # Enable sound with pipewire.
@@ -47,6 +68,22 @@ lib.mkIf (!config.remote) {
         provides = "custom.bluetooth-autoswitch";
       }];
       "wireplumber.profiles".main."custom.bluetooth-autoswitch" = "required";
+    };
+  };
+
+  # Detach the LED from the kernel trigger and let the audio group write it.
+  services.udev.extraRules = lib.mkIf config.thinkpad ''
+    ACTION=="add", SUBSYSTEM=="leds", KERNEL=="platform::mute", ATTR{trigger}="none", RUN+="${pkgs.coreutils}/bin/chgrp audio /sys%p/brightness", RUN+="${pkgs.coreutils}/bin/chmod g+w /sys%p/brightness"
+  '';
+
+  systemd.user.services.mute-led = lib.mkIf config.thinkpad {
+    description = "Sync the mute LED with the default audio output";
+    wantedBy = [ "default.target" ];
+    after = [ "pipewire-pulse.service" ];
+    serviceConfig = {
+      ExecStart = syncMuteLed;
+      Restart = "always";
+      RestartSec = 2;
     };
   };
 }
