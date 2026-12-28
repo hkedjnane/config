@@ -51,9 +51,10 @@
               machine.config.userList.${userName}.userConfig
               ./home/home.nix
             ] ++ (
-              # Per-user extras kept out of the repo; only seen with --impure
+              # Per-user extras kept out of the repo. Only for the user building their
+              # own config (others cannot read that home), and only with --impure
               let local = /. + "/home/${userName}/.config/nix-local"; in
-              pkgs.lib.optional (builtins ? currentSystem && builtins.pathExists local) local
+              pkgs.lib.optional (builtins.getEnv "USER" == userName && builtins.pathExists local) local
             );
           };
           }
