@@ -30,8 +30,8 @@ lib.mkIf (!config.remote && config.gaming) {
   # uses it when /dev/ntsync exists, else falls back to fsync. The driver is
   # built as a module and nothing loads it on its own; it is made for
   # unprivileged use, so let every user open it.
-  boot.kernelModules = [ "ntsync" ];
-  services.udev.extraRules = ''
+  boot.kernelModules = lib.mkIf isDesktop [ "ntsync" ];
+  services.udev.extraRules = lib.mkIf isDesktop ''
     KERNEL=="ntsync", MODE="0666"
   '';
 
