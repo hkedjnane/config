@@ -159,6 +159,7 @@ in {
     # Tools
     ./git
     ./tmux
+    ./rollercoaster # Claude Code agents on nodes
 
     ./gaming
 
