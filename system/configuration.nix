@@ -35,6 +35,31 @@ in
         efiSupport = true;
         useOSProber = true;  
         theme = catppuccin-grub;
+        # Chainload the first removable EFI loader found outside GRUB's own disk.
+        extraEntries = ''
+          menuentry "Boot from USB" --class usb {
+            insmod part_gpt
+            insmod part_msdos
+            insmod fat
+            insmod chain
+            insmod regexp
+
+            regexp --set=1:boot_disk '^\(([^,)]+)' "$cmdpath"
+
+            for dev in (*); do
+              regexp --set=1:part '^\((.*)\)$' "$dev"
+              regexp --set=1:disk '^([^,]+)' "$part"
+              if [ "$disk" != "$boot_disk" -a -f "($part)/EFI/BOOT/BOOTX64.EFI" ]; then
+                set root="$part"
+                chainloader /EFI/BOOT/BOOTX64.EFI
+                boot
+              fi
+            done
+
+            echo "No bootable USB drive found."
+            sleep 5
+          }
+        '';
     };
 
     plymouth = {
