@@ -27,5 +27,6 @@
       };
     };
     tailscale = true;
+    ssh = true;
   };
 }

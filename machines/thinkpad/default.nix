@@ -26,6 +26,7 @@
       };
     };
     tailscale = true;
+    ssh = true;
   };
   imports = import ./imports.nix;
 }
