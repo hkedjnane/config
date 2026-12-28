@@ -101,6 +101,19 @@ lib.mkIf (!config.remote) {
     '';
   };
 
+  # Screen off after 10 minutes idle: a static desktop left lit is the OLED's
+  # main burn-in risk, and its pixel cleaning runs in standby. Fullscreen
+  # windows hold it off (idle_inhibit rule in hyprland.conf), and so does
+  # SteamVR, since nothing on the desktop moves while playing in the headset.
+  services.hypridle = {
+    enable = true;
+    settings.listener = [{
+      timeout = 600;
+      on-timeout = "${pkgs.procps}/bin/pgrep -x vrserver >/dev/null || ${pkgs-hyprland.hyprland}/bin/hyprctl dispatch dpms off";
+      on-resume = "${pkgs-hyprland.hyprland}/bin/hyprctl dispatch dpms on";
+    }];
+  };
+
   # Alt + Tab window switcher, registers its own binds in Hyprland
   services.hyprshell = {
     enable = true;
