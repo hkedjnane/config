@@ -14,7 +14,6 @@ let
 
       # Development
       code-cursor
-      claude-code
 
       # Media
       spotify
@@ -78,6 +77,9 @@ in {
       man-pages
       man-pages-posix
       wl-clipboard
+
+      # Coding agent, also wanted on the servers
+      claude-code
 
       # Fonts
       victor-mono
