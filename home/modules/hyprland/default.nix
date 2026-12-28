@@ -18,6 +18,12 @@ let
     address=$($jq -r --arg choice "$choice" "map(select($label == \$choice))[0].address // empty" <<<"$clients")
     [ -n "$address" ] && hyprctl dispatch focuswindow "address:$address"
   '';
+  # Pick an entry from the cliphist history and put it back in the clipboard
+  clipboard_picker = pkgs.writeShellScript "clipboard_picker.sh" ''
+    choice=$(cliphist list | wofi --show dmenu --insensitive --columns 1 --cache-file /dev/null)
+    [ -n "$choice" ] || exit 0
+    cliphist decode <<<"$choice" | wl-copy
+  '';
   # At 0 the OLED panel is only dim, so stepping below it turns the screen off.
   brightness = pkgs.writeShellScript "brightness.sh" ''
     if [ "$1" = up ]; then
@@ -80,6 +86,7 @@ lib.mkIf (!config.remote) {
       }
     '' + ''
       bind = $mainMod SHIFT, Tab, exec, ${window_picker}
+      bind = $mainMod, C, exec, ${clipboard_picker}
       bindl = , XF86MonBrightnessUp, exec, ${brightness} up
       bindl = , XF86MonBrightnessDown, exec, ${brightness} down
 
@@ -136,13 +143,19 @@ lib.mkIf (!config.remote) {
     '';
   };
 
+  # Clipboard history, browsed with $mainMod + C
+  services.cliphist.enable = true;
+
+  # Keep the clipboard content alive after the app it was copied from exits
+  services.wl-clip-persist.enable = true;
+
   programs.hyprlock = {
     enable = true;
 
     extraConfig = builtins.readFile ./hyprlock.conf;
   };
 
-  home.packages = with pkgs; [ awww hyprshot acpi brightnessctl ];
+  home.packages = with pkgs; [ awww hyprshot acpi brightnessctl wl-clipboard ];
 
   home.sessionVariables = { HYPRSHOT_DIR = "$HOME/Pictures/Screenshots"; };
 
