@@ -50,7 +50,11 @@
               variables
               machine.config.userList.${userName}.userConfig
               ./home/home.nix
-            ];
+            ] ++ (
+              # Per-user extras kept out of the repo; only seen with --impure
+              let local = /. + "/home/${userName}/.config/nix-local"; in
+              pkgs.lib.optional (builtins ? currentSystem && builtins.pathExists local) local
+            );
           };
           }
         ) {} (builtins.attrNames machine.config.userList)
